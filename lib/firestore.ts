@@ -29,7 +29,7 @@ export async function getUserById(userId: string) {
   return { id: userDoc.id, ...userDoc.data() };
 }
 
-export async function getUserByCardNumber(cardNumber: string) {
+export async function getUserByCardNumber(cardNumber: string): Promise<{ id: string; email: string; [key: string]: any } | null> {
   const snapshot = await adminDb
     .collection('users')
     .where('cardNumber', '==', cardNumber)
@@ -38,7 +38,7 @@ export async function getUserByCardNumber(cardNumber: string) {
   
   if (snapshot.empty) return null;
   const doc = snapshot.docs[0];
-  return { id: doc.id, ...doc.data() };
+  return { id: doc.id, ...doc.data() } as { id: string; email: string; [key: string]: any };
 }
 
 export async function createUser(userData: any) {

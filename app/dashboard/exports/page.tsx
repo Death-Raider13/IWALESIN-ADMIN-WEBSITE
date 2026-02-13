@@ -211,7 +211,9 @@ export default function ExportsPage() {
           }
           exportToPDF(data, exportType);
         } else {
-          toast.info('PDF export generates an HTML document that can be printed to PDF');
+          toast('PDF export generates an HTML document that can be printed to PDF', {
+            icon: 'ℹ️',
+          });
           setIsExporting(false);
           return;
         }

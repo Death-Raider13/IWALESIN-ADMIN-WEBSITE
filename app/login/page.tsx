@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { FaUser, FaLock } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { setAuthToken, setAdminUser } from "@/utils/auth";
+import { UserRole } from "@/types";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function LoginPage() {
         id: data.user.uid,
         name: data.user.displayName || 'Admin User',
         email: data.user.email || '',
-        role: 'admin',
+        role: UserRole.HIGHEST_MEMBER,
         phoneNumber: data.user.phoneNumber || '',
         createdAt: new Date().toISOString(),
       });

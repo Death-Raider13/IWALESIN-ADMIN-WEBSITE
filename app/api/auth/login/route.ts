@@ -27,14 +27,25 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const user = await getUserByCardNumber(identifier);
-      if (!user) {
+      console.log('Looking up card number:', identifier);
+      try {
+        const user = await getUserByCardNumber(identifier);
+        console.log('User lookup result:', user ? 'Found' : 'Not found');
+        if (!user) {
+          return NextResponse.json(
+            { error: 'Card number not found' },
+            { status: 404 }
+          );
+        }
+        console.log('Found email for card number:', user.email);
+        email = user.email;
+      } catch (lookupError: any) {
+        console.error('Error looking up card number:', lookupError);
         return NextResponse.json(
-          { error: 'Card number not found' },
-          { status: 404 }
+          { error: 'Error looking up card number: ' + lookupError.message },
+          { status: 500 }
         );
       }
-      email = user.email;
     }
 
     // Sign in with Firebase

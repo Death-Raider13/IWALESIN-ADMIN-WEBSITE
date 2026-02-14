@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@/lib/firebase-client';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { getUserByCardNumber } from '@/lib/firestore';
-import { adminDb, adminAuth } from '@/lib/firebase';
 
 export async function POST(request: NextRequest) {
   try {
@@ -14,7 +15,6 @@ export async function POST(request: NextRequest) {
     }
 
     let email = identifier;
-    let userData: any = null;
 
     // If identifier is not an email, try to find user by card number
     if (!identifier.includes('@')) {
@@ -27,128 +27,44 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      console.log('Looking up card number:', identifier);
-      try {
-        const user = await getUserByCardNumber(identifier);
-        console.log('User lookup result:', user ? 'Found' : 'Not found');
-        if (!user) {
-          return NextResponse.json(
-            { error: 'Card number not found' },
-            { status: 404 }
-          );
-        }
-        console.log('Found email for card number:', user.email);
-        email = user.email;
-        userData = user;
-      } catch (lookupError: any) {
-        console.error('Error looking up card number:', lookupError);
+      const user = await getUserByCardNumber(identifier);
+      if (!user) {
         return NextResponse.json(
-          { error: 'Error looking up card number: ' + lookupError.message },
-          { status: 500 }
+          { error: 'Card number not found' },
+          { status: 404 }
         );
       }
+      email = user.email;
     }
 
-    // Authenticate using Firebase REST API
-    const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: 'Firebase API key not configured' },
-        { status: 500 }
-      );
-    }
-
-    const firebaseAuthUrl = `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${apiKey}`;
-    
-    console.log('Authenticating with Firebase REST API for email:', email);
-    
-    const authResponse = await fetch(firebaseAuthUrl, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        email,
-        password,
-        returnSecureToken: true,
-      }),
-    });
-
-    const authData = await authResponse.json();
-
-    if (!authResponse.ok) {
-      console.error('Firebase auth error:', authData);
-      let errorMessage = 'Authentication failed';
-      
-      if (authData.error?.message === 'INVALID_PASSWORD') {
-        errorMessage = 'Invalid email or password';
-      } else if (authData.error?.message === 'EMAIL_NOT_FOUND') {
-        errorMessage = 'User not found';
-      } else if (authData.error?.message === 'USER_DISABLED') {
-        errorMessage = 'User account is disabled';
-      } else if (authData.error?.message === 'INVALID_EMAIL') {
-        errorMessage = 'Invalid email format';
-      }
-      
-      return NextResponse.json(
-        { error: errorMessage },
-        { status: 401 }
-      );
-    }
-
-    const uid = authData.localId;
-    const idToken = authData.idToken;
-    const refreshToken = authData.refreshToken;
-
-    // If we don't have userData yet (logged in with email), fetch it from Firestore using admin SDK
-    if (!userData) {
-      try {
-        const usersRef = adminDb.collection('users');
-        const snapshot = await usersRef.where('email', '==', email).limit(1).get();
-        
-        if (!snapshot.empty) {
-          const doc = snapshot.docs[0];
-          userData = { id: doc.id, ...doc.data() };
-        }
-      } catch (error) {
-        console.error('Error fetching user data:', error);
-        // Continue anyway, we have the user authenticated
-      }
-    }
-
-    // Create custom token for client-side authentication
-    let customToken: string;
-    try {
-      customToken = await adminAuth.createCustomToken(uid);
-      console.log('Custom token created for user:', uid);
-    } catch (error) {
-      console.error('Error creating custom token:', error);
-      return NextResponse.json(
-        { error: 'Failed to create authentication token' },
-        { status: 500 }
-      );
-    }
-
-    console.log('Authentication successful for:', email);
+    // Sign in with Firebase
+    const userCredential = await signInWithEmailAndPassword(auth, email, password);
+    const user = userCredential.user;
+    const token = await user.getIdToken();
 
     return NextResponse.json({
       success: true,
-      token: customToken,
-      idToken,
-      refreshToken,
+      token,
       user: {
-        uid,
-        email,
-        displayName: userData?.fullName || 'Admin User',
-        phoneNumber: userData?.phoneNumber || '',
+        uid: user.uid,
+        email: user.email,
       },
     });
   } catch (error: any) {
     console.error('Login error:', error);
     
+    let errorMessage = 'Login failed';
+    if (error.code === 'auth/user-not-found') {
+      errorMessage = 'User not found';
+    } else if (error.code === 'auth/wrong-password') {
+      errorMessage = 'Invalid password';
+    } else if (error.code === 'auth/invalid-email') {
+      errorMessage = 'Invalid email format';
+    }
+
     return NextResponse.json(
-      { error: 'Login failed. Please try again.' },
-      { status: 500 }
+      { error: errorMessage },
+      { status: 401 }
     );
   }
 }

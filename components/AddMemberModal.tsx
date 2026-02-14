@@ -108,13 +108,31 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
         setUploadingImage(false);
       }
 
-      // Get current member count to generate card number
+      // Get all existing card numbers to find the highest sequence number
       const usersSnapshot = await getDocs(collection(db, "users"));
-      const memberCount = usersSnapshot.size;
+      
+      // Extract all sequence numbers from existing card numbers
+      let maxSequence = 0;
+      usersSnapshot.docs.forEach(doc => {
+        const cardNumber = doc.data().cardNumber;
+        if (cardNumber) {
+          // Extract the sequence number from format: YYYY-IWALESIN-XXX
+          const match = cardNumber.match(/-IWALESIN-(\d+)$/);
+          if (match) {
+            const sequence = parseInt(match[1], 10);
+            if (sequence > maxSequence) {
+              maxSequence = sequence;
+            }
+          }
+        }
+      });
+      
+      // Generate next sequence number
+      const nextSequence = maxSequence + 1;
+      const paddedNumber = String(nextSequence).padStart(3, '0');
       
       // Extract year from dateJoined
       const joinYear = new Date(formData.dateJoined).getFullYear();
-      const paddedNumber = String(memberCount + 1).padStart(3, '0');
       const cardNumber = `${joinYear}-IWALESIN-${paddedNumber}`;
 
       // Use card number as the default password

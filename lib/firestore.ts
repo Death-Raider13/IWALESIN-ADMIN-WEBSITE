@@ -30,29 +30,15 @@ export async function getUserById(userId: string) {
 }
 
 export async function getUserByCardNumber(cardNumber: string): Promise<{ id: string; email: string; [key: string]: any } | null> {
-  try {
-    console.log('[getUserByCardNumber] Searching for card number:', cardNumber);
-    const snapshot = await adminDb
-      .collection('users')
-      .where('cardNumber', '==', cardNumber)
-      .limit(1)
-      .get();
-    
-    console.log('[getUserByCardNumber] Query completed. Empty:', snapshot.empty, 'Size:', snapshot.size);
-    
-    if (snapshot.empty) {
-      console.log('[getUserByCardNumber] No user found with card number:', cardNumber);
-      return null;
-    }
-    
-    const doc = snapshot.docs[0];
-    const userData = { id: doc.id, ...doc.data() } as { id: string; email: string; [key: string]: any };
-    console.log('[getUserByCardNumber] Found user:', userData.email, 'ID:', userData.id);
-    return userData;
-  } catch (error) {
-    console.error('[getUserByCardNumber] Error:', error);
-    throw error;
-  }
+  const snapshot = await adminDb
+    .collection('users')
+    .where('cardNumber', '==', cardNumber)
+    .limit(1)
+    .get();
+  
+  if (snapshot.empty) return null;
+  const doc = snapshot.docs[0];
+  return { id: doc.id, ...doc.data() } as { id: string; email: string; [key: string]: any };
 }
 
 export async function createUser(userData: any) {

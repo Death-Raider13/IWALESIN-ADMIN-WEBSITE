@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { FaUser, FaLock } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { setAuthToken, setAdminUser } from "@/utils/auth";
-import { UserRole } from "@/types";
-import { signInWithCustomToken } from "firebase/auth";
-import { auth } from "@/lib/firebase-client";
+import { signInWithEmailAndPassword } from "firebase/auth";
+import { auth, db } from "@/lib/firebase-client";
+import { collection, query, where, getDocs, limit as firestoreLimit } from "firebase/firestore";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -22,53 +22,94 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
-      // Call the API route for authentication
-      // The API route handles both card number and email login
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          identifier: formData.identifier.trim(),
-          password: formData.password,
-        }),
-      });
+      let email = formData.identifier.trim();
+      let userData: any = null;
 
-      const data = await response.json();
+      // If identifier is not an email, find user by card number
+      if (!email.includes('@')) {
+        // Validate card number format
+        const cardPattern = /^\d{4}-IWALESIN-\d{3}$/;
+        if (!cardPattern.test(email)) {
+          toast.error('Invalid format. Use: YYYY-IWALESIN-XXX or email');
+          setLoading(false);
+          return;
+        }
 
-      if (!response.ok) {
-        toast.error(data.error || 'Login failed');
-        setLoading(false);
-        return;
+        // Find user by card number
+        try {
+          const usersRef = collection(db, 'users');
+          const q = query(usersRef, where('cardNumber', '==', email), firestoreLimit(1));
+          const querySnapshot = await getDocs(q);
+          
+          if (querySnapshot.empty) {
+            toast.error('Card number not found');
+            setLoading(false);
+            return;
+          }
+          
+          const doc = querySnapshot.docs[0];
+          userData = { id: doc.id, ...doc.data() };
+          email = userData.email;
+        } catch (error: any) {
+          console.error('Error fetching user:', error);
+          toast.error('Error finding user. Please try with email.');
+          setLoading(false);
+          return;
+        }
       }
 
-      // Sign in with custom token to authenticate Firebase client SDK
+      // Sign in with Firebase
       try {
-        await signInWithCustomToken(auth, data.token);
-        console.log('Firebase client SDK authenticated');
-      } catch (firebaseError: any) {
-        console.error('Firebase client auth error:', firebaseError);
-        toast.error('Authentication failed. Please try again.');
+        const userCredential = await signInWithEmailAndPassword(
+          auth,
+          email,
+          formData.password
+        );
+
+        const user = userCredential.user;
+        const token = await user.getIdToken();
+
+        // If we don't have userData yet (logged in with email), fetch it
+        if (!userData && user.email) {
+          const usersRef = collection(db, 'users');
+          const q = query(usersRef, where('email', '==', user.email), firestoreLimit(1));
+          const querySnapshot = await getDocs(q);
+          
+          if (!querySnapshot.empty) {
+            const doc = querySnapshot.docs[0];
+            userData = { id: doc.id, ...doc.data() };
+          }
+        }
+
+        setAuthToken(token);
+        setAdminUser({
+          id: user.uid,
+          name: userData?.fullName || 'Admin User',
+          email: user.email || '',
+          role: userData?.role || 'admin',
+          phoneNumber: userData?.phoneNumber || '',
+          createdAt: new Date().toISOString(),
+        });
+
+        toast.success('Welcome back!');
+        router.push("/dashboard");
+      } catch (authError: any) {
+        console.error('Auth error:', authError);
+        
+        let errorMessage = 'Invalid email or password';
+        if (authError.code === 'auth/user-not-found') {
+          errorMessage = 'User not found';
+        } else if (authError.code === 'auth/wrong-password') {
+          errorMessage = 'Incorrect password';
+        } else if (authError.code === 'auth/invalid-credential') {
+          errorMessage = 'Invalid email or password';
+        } else if (authError.code === 'auth/too-many-requests') {
+          errorMessage = 'Too many attempts. Please try again later';
+        }
+        
+        toast.error(errorMessage);
         setLoading(false);
-        return;
       }
-
-      // Store authentication token for API calls
-      setAuthToken(data.token);
-      
-      // Store user info
-      setAdminUser({
-        id: data.user.uid,
-        name: data.user.displayName || 'Admin User',
-        email: data.user.email || '',
-        role: UserRole.HIGHEST_MEMBER,
-        phoneNumber: data.user.phoneNumber || '',
-        createdAt: new Date().toISOString(),
-      });
-
-      toast.success('Welcome back!');
-      router.push("/dashboard");
     } catch (error: any) {
       console.error('Login error:', error);
       toast.error('Login failed. Please try again.');

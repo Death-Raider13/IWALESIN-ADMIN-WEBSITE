@@ -6,6 +6,8 @@ import { FaUser, FaLock } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { setAuthToken, setAdminUser } from "@/utils/auth";
 import { UserRole } from "@/types";
+import { signInWithCustomToken } from "firebase/auth";
+import { auth } from "@/lib/firebase-client";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -41,7 +43,18 @@ export default function LoginPage() {
         return;
       }
 
-      // Store authentication token
+      // Sign in with custom token to authenticate Firebase client SDK
+      try {
+        await signInWithCustomToken(auth, data.token);
+        console.log('Firebase client SDK authenticated');
+      } catch (firebaseError: any) {
+        console.error('Firebase client auth error:', firebaseError);
+        toast.error('Authentication failed. Please try again.');
+        setLoading(false);
+        return;
+      }
+
+      // Store authentication token for API calls
       setAuthToken(data.token);
       
       // Store user info

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserByCardNumber } from '@/lib/firestore';
-import { adminDb } from '@/lib/firebase';
+import { adminDb, adminAuth } from '@/lib/firebase';
 
 export async function POST(request: NextRequest) {
   try {
@@ -96,8 +96,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const token = authData.idToken;
     const uid = authData.localId;
+    const idToken = authData.idToken;
+    const refreshToken = authData.refreshToken;
 
     // If we don't have userData yet (logged in with email), fetch it from Firestore using admin SDK
     if (!userData) {
@@ -115,11 +116,26 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Create custom token for client-side authentication
+    let customToken: string;
+    try {
+      customToken = await adminAuth.createCustomToken(uid);
+      console.log('Custom token created for user:', uid);
+    } catch (error) {
+      console.error('Error creating custom token:', error);
+      return NextResponse.json(
+        { error: 'Failed to create authentication token' },
+        { status: 500 }
+      );
+    }
+
     console.log('Authentication successful for:', email);
 
     return NextResponse.json({
       success: true,
-      token,
+      token: customToken,
+      idToken,
+      refreshToken,
       user: {
         uid,
         email,

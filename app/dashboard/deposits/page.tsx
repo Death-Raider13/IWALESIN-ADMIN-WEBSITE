@@ -54,52 +54,13 @@ export default function DepositsPage() {
     try {
       const depositsQuery = query(collection(db, "deposits"), orderBy("date", "desc"));
       const depositsSnapshot = await getDocs(depositsQuery);
-      const depositsData = await Promise.all(
-        depositsSnapshot.docs.map(async (docSnapshot) => {
-          const data = docSnapshot.data();
-          let memberName = data.memberName || 'Unknown Member';
-          
-          // If memberName is "Unknown Member" or empty, try to fetch from users collection
-          if (!memberName || memberName === 'Unknown Member') {
-            try {
-              // Try to get user by memberId first
-              let userDoc = await getDoc(doc(db, "users", data.memberId));
-              
-              // If not found, try to find by userId
-              if (!userDoc.exists() && data.userId) {
-                const usersQuery = query(collection(db, "users"), where("uid", "==", data.userId));
-                const usersSnapshot = await getDocs(usersQuery);
-                if (!usersSnapshot.empty) {
-                  userDoc = usersSnapshot.docs[0];
-                }
-              }
-              
-              if (userDoc.exists()) {
-                const userData = userDoc.data();
-                // Try different name field combinations
-                if (userData.fullName) {
-                  memberName = userData.fullName;
-                } else if (userData.name) {
-                  memberName = userData.name;
-                } else if (userData.firstName || userData.lastName) {
-                  memberName = `${userData.firstName || ''} ${userData.lastName || ''}`.trim();
-                }
-              }
-            } catch (error) {
-              console.error('Error fetching user name:', error);
-            }
-          }
-          
-          return {
-            id: docSnapshot.id,
-            ...data,
-            memberName,
-            date: data.date?.toDate?.()?.toISOString() || new Date().toISOString(),
-            processedAt: data.processedAt?.toDate?.()?.toISOString(),
-          };
-        })
-      );
-      setTransactions(depositsData as DepositTransaction[]);
+      const depositsData = depositsSnapshot.docs.map(doc => ({
+        id: doc.id,
+        ...doc.data(),
+        date: doc.data().date?.toDate?.()?.toISOString() || new Date().toISOString(),
+        processedAt: doc.data().processedAt?.toDate?.()?.toISOString(),
+      })) as DepositTransaction[];
+      setTransactions(depositsData);
     } catch (error) {
       console.error("Error fetching deposits:", error);
       toast.error('Failed to load transactions');

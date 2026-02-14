@@ -22,7 +22,6 @@ import { getAdminUser } from '@/utils/auth';
 interface SavingsDeposit {
   id: string;
   userId: string;
-  memberId: string;
   memberName?: string;
   cardNumber?: string;
   amount: number;
@@ -86,63 +85,17 @@ export default function SavingsPage() {
       );
       const snapshot = await getDocs(savingsQuery);
       
-      // Process deposits and fetch member names if needed
-      const data = await Promise.all(
-        snapshot.docs.map(async (docSnapshot) => {
-          const data = docSnapshot.data();
-          let memberName = data.memberName || 'Unknown Member';
-          let cardNumber = data.cardNumber || '';
-          
-          // If memberName is "Unknown Member" or empty, try to fetch from users collection
-          if (!memberName || memberName === 'Unknown Member') {
-            try {
-              // Try to get user by memberId first
-              let userDoc = await getDoc(doc(db, "users", data.memberId));
-              
-              // If not found, try to find by userId
-              if (!userDoc.exists() && data.userId) {
-                const usersQuery = query(collection(db, "users"), where("uid", "==", data.userId));
-                const usersSnapshot = await getDocs(usersQuery);
-                if (!usersSnapshot.empty) {
-                  userDoc = usersSnapshot.docs[0];
-                }
-              }
-              
-              if (userDoc.exists()) {
-                const userData = userDoc.data();
-                // Try different name field combinations
-                if (userData.fullName) {
-                  memberName = userData.fullName;
-                } else if (userData.name) {
-                  memberName = userData.name;
-                } else if (userData.firstName || userData.lastName) {
-                  memberName = `${userData.firstName || ''} ${userData.lastName || ''}`.trim();
-                }
-                // Also get card number if missing
-                if (!cardNumber && userData.cardNumber) {
-                  cardNumber = userData.cardNumber;
-                }
-              }
-            } catch (error) {
-              console.error('Error fetching user name:', error);
-            }
-          }
-          
-          return {
-            id: docSnapshot.id,
-            ...data,
-            memberName,
-            cardNumber,
-            date: data.date?.toDate?.()?.toISOString() || new Date().toISOString(),
-            approvedAt: data.approvedAt?.toDate?.()?.toISOString(),
-          };
-        })
-      );
-      
       // Sort in memory to avoid composite index requirement
-      const sortedData = data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) as SavingsDeposit[];
+      const data = snapshot.docs
+        .map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+          date: doc.data().date?.toDate?.()?.toISOString() || new Date().toISOString(),
+          approvedAt: doc.data().approvedAt?.toDate?.()?.toISOString(),
+        }))
+        .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()) as SavingsDeposit[];
       
-      setDeposits(sortedData);
+      setDeposits(data);
     } catch (error) {
       console.error('Error fetching savings deposits:', error);
       toast.error('Failed to load savings deposits');
@@ -162,48 +115,21 @@ export default function SavingsPage() {
 
     setApproving(deposit.id);
     try {
-      console.log('Approving deposit:', deposit);
-      console.log('Member ID:', deposit.memberId);
-      console.log('User ID:', deposit.userId);
-
-      // Try to get user by memberId first (Firestore document ID)
-      let userRef = doc(db, 'users', deposit.memberId);
-      let userSnap = await getDoc(userRef);
-      
-      // If not found by memberId, try to find by userId (Firebase Auth UID)
-      if (!userSnap.exists() && deposit.memberId !== deposit.userId) {
-        console.log('User not found by memberId, trying userId:', deposit.userId);
-        const usersQuery = query(collection(db, 'users'), where('uid', '==', deposit.userId));
-        const usersSnapshot = await getDocs(usersQuery);
-        
-        if (!usersSnapshot.empty) {
-          userRef = doc(db, 'users', usersSnapshot.docs[0].id);
-          userSnap = usersSnapshot.docs[0];
-          console.log('Found user by userId:', usersSnapshot.docs[0].id);
-        }
-      }
+      // Get current user document
+      const userRef = doc(db, 'users', deposit.userId);
+      const userSnap = await getDoc(userRef);
       
       if (!userSnap.exists()) {
-        console.error('User not found. Deposit:', deposit);
-        toast.error(`User not found. MemberId: ${deposit.memberId}`);
+        toast.error('User not found');
         return;
       }
 
       const userData = userSnap.data();
-      console.log('Current user data:', userData);
-      
       const currentSavings = userData.savingsBalance || 0;
       const currentShares = userData.sharesBalance || 0;
 
       const savingsAmount = deposit.amount * 0.7;
       const sharesAmount = deposit.amount * 0.3;
-
-      console.log('Updating balances:', {
-        currentSavings,
-        currentShares,
-        newSavings: currentSavings + savingsAmount,
-        newShares: currentShares + sharesAmount,
-      });
 
       // Update deposit status
       const depositRef = doc(db, 'deposits', deposit.id);
@@ -219,14 +145,13 @@ export default function SavingsPage() {
         sharesBalance: currentShares + sharesAmount,
       });
 
-      console.log('Balance updated successfully');
       toast.success(
         `Approved! Added ₦${savingsAmount.toFixed(2)} to Savings and ₦${sharesAmount.toFixed(2)} to Shares`
       );
       fetchDeposits();
     } catch (error) {
       console.error('Error approving deposit:', error);
-      toast.error(`Failed to approve deposit: ${error}`);
+      toast.error('Failed to approve deposit');
     } finally {
       setApproving(null);
     }
@@ -373,12 +298,9 @@ export default function SavingsPage() {
                         {new Date(deposit.date).toLocaleDateString()}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-900">
-                        <div>
-                          <p className="font-medium">{deposit.memberName || 'Unknown Member'}</p>
-                          {deposit.cardNumber && (
-                            <p className="text-xs text-gray-500">Card: {deposit.cardNumber}</p>
-                          )}
-                        </div>
+                        {members.get(deposit.userId)?.fullName ||
+                          members.get(deposit.userId)?.firstName ||
+                          deposit.userId}
                       </td>
                       <td className="px-6 py-4 text-sm font-semibold text-gray-900">
                         ₦{deposit.amount.toFixed(2)}

@@ -192,20 +192,20 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold text-gray-800 mb-8">Dashboard</h1>
+      <h1 className="text-2xl md:text-3xl font-bold text-gray-800 mb-6 md:mb-8">Dashboard</h1>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-6 md:mb-8">
         {statCards.map((card, index) => {
           const Icon = card.icon;
           return (
             <div key={index} className="card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-600 text-sm mb-1">{card.title}</p>
-                  <p className="text-3xl font-bold text-gray-800">{card.value}</p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <p className="text-gray-600 text-xs md:text-sm mb-1">{card.title}</p>
+                  <p className="text-2xl md:text-3xl font-bold text-gray-800">{card.value}</p>
                 </div>
-                <div className={`${card.color} p-4 rounded-lg`}>
-                  <Icon className="text-white text-2xl" />
+                <div className={`${card.color} p-2 md:p-4 rounded-lg flex-shrink-0`}>
+                  <Icon className="text-white text-xl md:text-2xl" />
                 </div>
               </div>
             </div>
@@ -213,18 +213,18 @@ export default function DashboardPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 md:gap-6 mb-6 md:mb-8">
         {financialCards.map((card, index) => {
           const Icon = card.icon;
           return (
             <div key={index} className="card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-gray-600 text-sm mb-1">{card.title}</p>
-                  <p className="text-2xl font-bold text-gray-800">{card.value}</p>
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex-1">
+                  <p className="text-gray-600 text-xs md:text-sm mb-1">{card.title}</p>
+                  <p className="text-xl md:text-2xl font-bold text-gray-800">{card.value}</p>
                 </div>
-                <div className={`${card.color} p-4 rounded-lg`}>
-                  <Icon className="text-white text-2xl" />
+                <div className={`${card.color} p-2 md:p-4 rounded-lg flex-shrink-0`}>
+                  <Icon className="text-white text-xl md:text-2xl" />
                 </div>
               </div>
             </div>
@@ -233,31 +233,31 @@ export default function DashboardPage() {
       </div>
 
       <div className="card">
-        <h2 className="text-xl font-bold text-gray-800 mb-4">Recent Members</h2>
+        <h2 className="text-lg md:text-xl font-bold text-gray-800 mb-4">Recent Members</h2>
         {stats?.recentMembers && stats.recentMembers.length > 0 ? (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="w-full text-sm md:text-base">
               <thead>
                 <tr className="border-b">
-                  <th className="text-left py-3 px-4">Card Number</th>
-                  <th className="text-left py-3 px-4">Name</th>
-                  <th className="text-left py-3 px-4">Email</th>
-                  <th className="text-left py-3 px-4">Join Date</th>
-                  <th className="text-left py-3 px-4">Status</th>
+                  <th className="text-left py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">Card Number</th>
+                  <th className="text-left py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">Name</th>
+                  <th className="text-left py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm hidden sm:table-cell">Email</th>
+                  <th className="text-left py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">Join Date</th>
+                  <th className="text-left py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {stats.recentMembers.map((member) => (
                   <tr key={member.id} className="border-b hover:bg-gray-50">
-                    <td className="py-3 px-4">{member.cardNumber || 'N/A'}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">{member.cardNumber || 'N/A'}</td>
+                    <td className="py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">
                       {member.firstName || ''} {member.lastName || ''}
                     </td>
-                    <td className="py-3 px-4">{member.email || 'N/A'}</td>
-                    <td className="py-3 px-4">
+                    <td className="py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm hidden sm:table-cell">{member.email || 'N/A'}</td>
+                    <td className="py-2 md:py-3 px-2 md:px-4 text-xs md:text-sm">
                       {new Date(member.dateJoined).toLocaleDateString()}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-2 md:py-3 px-2 md:px-4">
                       <span
                         className={`px-2 py-1 rounded-full text-xs ${
                           member.status === "active"
@@ -274,7 +274,7 @@ export default function DashboardPage() {
             </table>
           </div>
         ) : (
-          <p className="text-gray-600">No recent members</p>
+          <p className="text-gray-600 text-sm md:text-base">No recent members</p>
         )}
       </div>
     </div>

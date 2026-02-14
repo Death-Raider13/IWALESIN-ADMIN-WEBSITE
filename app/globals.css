@@ -14,22 +14,64 @@ body {
 
 @layer components {
   .btn-primary {
-    @apply bg-primary hover:bg-secondary text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-primary hover:bg-secondary text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 text-sm md:text-base;
   }
   
   .btn-secondary {
-    @apply bg-accent hover:bg-light text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-accent hover:bg-light text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 text-sm md:text-base;
   }
   
   .btn-danger {
-    @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200;
+    @apply bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors duration-200 text-sm md:text-base;
   }
   
   .input-field {
-    @apply w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent;
+    @apply w-full px-3 md:px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm md:text-base;
   }
   
   .card {
-    @apply bg-white rounded-lg shadow-md p-6;
+    @apply bg-white rounded-lg shadow-md p-4 md:p-6;
+  }
+
+  /* Responsive heading sizes */
+  .heading-1 {
+    @apply text-2xl md:text-3xl font-bold;
+  }
+
+  .heading-2 {
+    @apply text-xl md:text-2xl font-semibold;
+  }
+
+  .heading-3 {
+    @apply text-lg md:text-xl font-semibold;
+  }
+
+  /* Responsive text sizes */
+  .text-responsive {
+    @apply text-sm md:text-base;
+  }
+
+  .text-responsive-sm {
+    @apply text-xs md:text-sm;
+  }
+
+  /* Responsive padding */
+  .pad-responsive {
+    @apply p-3 md:p-6;
+  }
+
+  .pad-responsive-y {
+    @apply py-2 md:py-4;
+  }
+
+  .pad-responsive-x {
+    @apply px-3 md:px-6;
+  }
+
+  /* Mobile-first spacing adjustments */
+  @media (max-width: 640px) {
+    body {
+      font-size: 14px;
+    }
   }
 }

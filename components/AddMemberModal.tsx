@@ -163,19 +163,19 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-bold text-gray-800">Add New Member</h2>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-lg p-4 md:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-center mb-4 md:mb-6">
+          <h2 className="text-xl md:text-2xl font-bold text-gray-800">Add New Member</h2>
           <button onClick={onClose} className="text-gray-600 hover:text-gray-800">
-            <FaTimes className="text-xl" />
+            <FaTimes className="text-lg md:text-xl" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Profile Picture Upload */}
-          <div className="flex flex-col items-center mb-6">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+          <div className="flex flex-col items-center mb-4 md:mb-6">
+            <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
               Profile Picture
             </label>
             <div className="relative">
@@ -184,7 +184,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
                   <img
                     src={imagePreview}
                     alt="Profile preview"
-                    className="w-32 h-32 rounded-full object-cover border-4 border-gray-200"
+                    className="w-24 h-24 md:w-32 md:h-32 rounded-full object-cover border-4 border-gray-200"
                   />
                   <button
                     type="button"
@@ -198,8 +198,8 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
                   </button>
                 </div>
               ) : (
-                <div className="w-32 h-32 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300">
-                  <FaUpload className="text-gray-400 text-2xl" />
+                <div className="w-24 h-24 md:w-32 md:h-32 rounded-full bg-gray-100 flex items-center justify-center border-2 border-dashed border-gray-300">
+                  <FaUpload className="text-gray-400 text-lg md:text-2xl" />
                 </div>
               )}
             </div>
@@ -212,16 +212,16 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             />
             <label
               htmlFor="profileImage"
-              className="mt-3 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 cursor-pointer text-sm"
+              className="mt-3 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 cursor-pointer text-xs md:text-sm"
             >
               {imagePreview ? 'Change Photo' : 'Upload Photo'}
             </label>
             <p className="text-xs text-gray-500 mt-2">Max size: 5MB (JPG, PNG)</p>
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
                 First Name *
               </label>
               <input
@@ -234,7 +234,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
                 Last Name *
               </label>
               <input
@@ -248,7 +248,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
               Email *
             </label>
             <input
@@ -261,7 +261,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
               Phone Number *
             </label>
             <input
@@ -274,7 +274,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
               Address *
             </label>
             <textarea
@@ -286,9 +286,9 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
                 Date of Birth *
               </label>
               <input
@@ -301,7 +301,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
                 Date Joined *
               </label>
               <input
@@ -316,7 +316,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
               NIN (National Identification Number) *
             </label>
             <input
@@ -330,9 +330,9 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
                 Next of Kin Name *
               </label>
               <input
@@ -345,7 +345,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
                 Next of Kin Phone *
               </label>
               <input
@@ -359,7 +359,7 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-xs md:text-sm font-medium text-gray-700 mb-2">
               Next of Kin NIN *
             </label>
             <input
@@ -373,14 +373,14 @@ export default function AddMemberModal({ onClose, onSuccess }: AddMemberModalPro
             />
           </div>
 
-          <div className="flex justify-end space-x-4 mt-6">
-            <button type="button" onClick={onClose} className="px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50">
+          <div className="flex flex-col md:flex-row justify-end gap-3 md:gap-4 mt-6">
+            <button type="button" onClick={onClose} className="px-4 md:px-6 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm md:text-base order-2 md:order-1">
               Cancel
             </button>
             <button 
               type="submit" 
               disabled={loading || uploadingImage} 
-              className="btn-primary disabled:opacity-50 flex items-center gap-2"
+              className="btn-primary disabled:opacity-50 flex items-center justify-center gap-2 text-sm md:text-base order-1 md:order-2"
             >
               {uploadingImage ? (
                 <>

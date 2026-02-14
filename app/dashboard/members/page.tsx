@@ -95,12 +95,12 @@ export default function MembersPage() {
   });
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold">Members Management</h1>
+    <div className="p-4 md:p-6">
+      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+        <h1 className="text-xl md:text-2xl font-bold">Members Management</h1>
         <button
           onClick={() => setShowAddModal(true)}
-          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700"
+          className="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 text-sm md:text-base w-full md:w-auto"
         >
           Add New Member
         </button>
@@ -112,11 +112,12 @@ export default function MembersPage() {
           placeholder="Search by name or card number..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full px-4 py-2 border rounded-lg"
+          className="w-full px-3 md:px-4 py-2 border rounded-lg text-sm md:text-base"
         />
       </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
+      {/* Desktop Table View */}
+      <div className="hidden md:block bg-white rounded-lg shadow overflow-hidden">
         <table className="min-w-full">
           <thead className="bg-gray-50">
             <tr>
@@ -137,8 +138,8 @@ export default function MembersPage() {
                 <td className="px-6 py-4 whitespace-nowrap">
                   {member.firstName || ''} {member.lastName || ''}
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap">{member.email || 'N/A'}</td>
-                <td className="px-6 py-4 whitespace-nowrap">{member.phoneNumber || 'N/A'}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">{member.email || 'N/A'}</td>
+                <td className="px-6 py-4 whitespace-nowrap text-sm">{member.phoneNumber || 'N/A'}</td>
                 <td className="px-6 py-4 whitespace-nowrap">
                   <span className={`px-2 py-1 text-xs rounded-full ${
                     member.status === 'active' ? 'bg-green-100 text-green-800' :
@@ -181,6 +182,72 @@ export default function MembersPage() {
           <div className="text-center py-8 text-gray-500">
             No members found
           </div>
+        )}
+      </div>
+
+      {/* Mobile Card View */}
+      <div className="md:hidden space-y-4">
+        {filteredMembers.length === 0 ? (
+          <div className="text-center py-8 text-gray-500 bg-white rounded-lg">
+            No members found
+          </div>
+        ) : (
+          filteredMembers.map((member) => (
+            <div key={member.id} className="bg-white rounded-lg shadow p-4 space-y-2">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex-1">
+                  <p className="text-xs font-semibold text-gray-500 uppercase">Card Number</p>
+                  <p className="text-sm font-medium">{member.cardNumber || 'N/A'}</p>
+                </div>
+                <span className={`px-2 py-1 text-xs rounded-full whitespace-nowrap ${
+                  member.status === 'active' ? 'bg-green-100 text-green-800' :
+                  'bg-red-100 text-red-800'
+                }`}>
+                  {member.status || 'unknown'}
+                </span>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase">Name</p>
+                <p className="text-sm">{member.firstName || ''} {member.lastName || ''}</p>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase">Email</p>
+                <p className="text-sm break-all">{member.email || 'N/A'}</p>
+              </div>
+
+              <div>
+                <p className="text-xs font-semibold text-gray-500 uppercase">Phone</p>
+                <p className="text-sm">{member.phoneNumber || 'N/A'}</p>
+              </div>
+
+              <div className="flex gap-2 pt-2 border-t">
+                <button
+                  onClick={() => handleView(member)}
+                  className="flex-1 text-blue-600 hover:text-blue-800 py-1 text-xs font-medium rounded hover:bg-blue-50"
+                >
+                  View
+                </button>
+                <button
+                  onClick={() => handleEdit(member)}
+                  disabled={!canManageMembers}
+                  className="flex-1 text-green-600 hover:text-green-800 py-1 text-xs font-medium rounded hover:bg-green-50 disabled:opacity-50"
+                >
+                  Edit
+                </button>
+                {isHighestMember && (
+                  <button
+                    onClick={() => handleDelete(member)}
+                    disabled={loading}
+                    className="flex-1 text-red-600 hover:text-red-800 py-1 text-xs font-medium rounded hover:bg-red-50 disabled:opacity-50"
+                  >
+                    Delete
+                  </button>
+                )}
+              </div>
+            </div>
+          ))
         )}
       </div>
 

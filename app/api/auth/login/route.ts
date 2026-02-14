@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@/lib/firebase-client';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { getUserByCardNumber } from '@/lib/firestore';
+import { adminDb } from '@/lib/firebase';
 
 export async function POST(request: NextRequest) {
   try {
@@ -15,6 +16,7 @@ export async function POST(request: NextRequest) {
     }
 
     let email = identifier;
+    let userData: any = null;
 
     // If identifier is not an email, try to find user by card number
     if (!identifier.includes('@')) {
@@ -39,6 +41,7 @@ export async function POST(request: NextRequest) {
         }
         console.log('Found email for card number:', user.email);
         email = user.email;
+        userData = user;
       } catch (lookupError: any) {
         console.error('Error looking up card number:', lookupError);
         return NextResponse.json(
@@ -53,12 +56,30 @@ export async function POST(request: NextRequest) {
     const user = userCredential.user;
     const token = await user.getIdToken();
 
+    // If we don't have userData yet (logged in with email), fetch it from Firestore using admin SDK
+    if (!userData) {
+      try {
+        const usersRef = adminDb.collection('users');
+        const snapshot = await usersRef.where('email', '==', email).limit(1).get();
+        
+        if (!snapshot.empty) {
+          const doc = snapshot.docs[0];
+          userData = { id: doc.id, ...doc.data() };
+        }
+      } catch (error) {
+        console.error('Error fetching user data:', error);
+        // Continue anyway, we have the user authenticated
+      }
+    }
+
     return NextResponse.json({
       success: true,
       token,
       user: {
         uid: user.uid,
         email: user.email,
+        displayName: userData?.fullName || user.displayName || 'Admin User',
+        phoneNumber: userData?.phoneNumber || '',
       },
     });
   } catch (error: any) {
@@ -71,6 +92,8 @@ export async function POST(request: NextRequest) {
       errorMessage = 'Invalid password';
     } else if (error.code === 'auth/invalid-email') {
       errorMessage = 'Invalid email format';
+    } else if (error.code === 'auth/invalid-credential') {
+      errorMessage = 'Invalid email or password';
     }
 
     return NextResponse.json(

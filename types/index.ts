@@ -161,4 +161,18 @@ export interface LoanWithDetails extends LoanRequest {
     name: string;
     cardNumber: string;
   }>;
+  // Form Fee (₦500)
+  formFeeAmount: number;
+  formFeeStatus: 'pending' | 'verified' | 'rejected';
+  formFeeReceiptUrl: string;
+  formFeePaidAt?: string;
+  formFeeVerifiedBy?: string;
+  formFeeVerifiedAt?: string;
+  // Processing Fee (₦1,000 per ₦20,000)
+  processingFeeAmount: number;
+  processingFeeStatus: 'not_paid' | 'pending' | 'verified' | 'rejected';
+  processingFeeReceiptUrl?: string;
+  processingFeePaidAt?: string;
+  processingFeeVerifiedBy?: string;
+  processingFeeVerifiedAt?: string;
 }

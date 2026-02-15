@@ -85,14 +85,6 @@ export default function DepositsPage() {
       console.log('Approving transaction:', transaction);
       console.log('Member ID:', transaction.memberId);
 
-      // Update deposit status
-      const transactionRef = doc(db, "deposits", transactionId);
-      await updateDoc(transactionRef, {
-        status: "completed",
-        processedBy: adminUser?.id || "admin",
-        processedAt: Timestamp.now(),
-      });
-
       // Find user by memberId (which is the Firestore document ID)
       let userRef = doc(db, "users", transaction.memberId);
       let userDoc = await getDoc(userRef);
@@ -138,9 +130,22 @@ export default function DepositsPage() {
         updates.depositsBalance = currentDeposits + transaction.amount;
         console.log('Adding to deposits:', updates);
       } else if (transaction.type === 'withdrawal') {
-        updates.depositsBalance = Math.max(0, currentDeposits - transaction.amount);
-        console.log('Subtracting from deposits:', updates);
+        // Validate sufficient balance for withdrawal
+        if (transaction.amount > currentDeposits) {
+          toast.error(`Insufficient balance. Member has ₦${currentDeposits.toLocaleString()} but requested ₦${transaction.amount.toLocaleString()}`);
+          return;
+        }
+        updates.depositsBalance = currentDeposits - transaction.amount;
+        console.log('Subtracting from deposits (withdrawal):', updates);
       }
+
+      // Update deposit status first
+      const transactionRef = doc(db, "deposits", transactionId);
+      await updateDoc(transactionRef, {
+        status: "completed",
+        processedBy: adminUser?.id || "admin",
+        processedAt: Timestamp.now(),
+      });
 
       // Update the user document
       await updateDoc(userRef, updates);

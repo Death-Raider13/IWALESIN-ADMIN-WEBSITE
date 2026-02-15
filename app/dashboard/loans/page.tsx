@@ -14,7 +14,7 @@ interface Loan {
   durationWeeks: number;
   weeklyPayment: number;
   purpose: string;
-  status: 'pending' | 'approved' | 'collected' | 'completed' | 'rejected';
+  status: 'form_fee_pending' | 'processing_fee_pending' | 'pending' | 'approved' | 'collected' | 'completed' | 'rejected';
   requestDate: any;
   approvedDate?: any;
   collectedDate?: any;
@@ -28,6 +28,20 @@ interface Loan {
     name: string;
     cardNumber: string;
   }>;
+  // Form Fee
+  formFeeAmount: number;
+  formFeeStatus: 'pending' | 'verified' | 'rejected';
+  formFeeReceiptUrl: string;
+  formFeePaidAt?: any;
+  formFeeVerifiedBy?: string;
+  formFeeVerifiedAt?: any;
+  // Processing Fee
+  processingFeeAmount: number;
+  processingFeeStatus: 'not_paid' | 'pending' | 'verified' | 'rejected';
+  processingFeeReceiptUrl?: string;
+  processingFeePaidAt?: any;
+  processingFeeVerifiedBy?: string;
+  processingFeeVerifiedAt?: any;
 }
 
 export default function LoansPage() {
@@ -41,11 +55,13 @@ export default function LoansPage() {
 function LoansContent() {
   const [loans, setLoans] = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState<'all' | 'pending' | 'approved' | 'collected' | 'completed' | 'defaults'>('all');
+  const [filter, setFilter] = useState<'all' | 'form_fee_pending' | 'processing_fee_pending' | 'pending' | 'approved' | 'collected' | 'completed' | 'defaults'>('all');
   const [selectedLoan, setSelectedLoan] = useState<Loan | null>(null);
   const [showWarningModal, setShowWarningModal] = useState(false);
   const [warningMessage, setWarningMessage] = useState('');
   const [sending, setSending] = useState(false);
+  const [showReceiptModal, setShowReceiptModal] = useState(false);
+  const [receiptUrl, setReceiptUrl] = useState('');
 
   useEffect(() => {
     fetchLoans();
@@ -86,6 +102,20 @@ function LoansContent() {
           nextPaymentDue: data.nextPaymentDue,
           lastPaymentDate: data.lastPaymentDate,
           guarantors: data.guarantors || [],
+          // Form Fee
+          formFeeAmount: data.formFeeAmount || 500,
+          formFeeStatus: data.formFeeStatus || 'pending',
+          formFeeReceiptUrl: data.formFeeReceiptUrl || '',
+          formFeePaidAt: data.formFeePaidAt,
+          formFeeVerifiedBy: data.formFeeVerifiedBy,
+          formFeeVerifiedAt: data.formFeeVerifiedAt,
+          // Processing Fee
+          processingFeeAmount: data.processingFeeAmount || 0,
+          processingFeeStatus: data.processingFeeStatus || 'not_paid',
+          processingFeeReceiptUrl: data.processingFeeReceiptUrl,
+          processingFeePaidAt: data.processingFeePaidAt,
+          processingFeeVerifiedBy: data.processingFeeVerifiedBy,
+          processingFeeVerifiedAt: data.processingFeeVerifiedAt,
         });
       }
 
@@ -95,6 +125,63 @@ function LoansContent() {
       alert('Failed to fetch loans');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleVerifyFormFee = async (loanId: string, approve: boolean) => {
+    const reason = approve ? null : prompt('Please provide a reason for rejection:');
+    if (!approve && !reason) return;
+
+    try {
+      const adminUser = JSON.parse(localStorage.getItem('adminUser') || '{}');
+      const updateData: any = {
+        formFeeStatus: approve ? 'verified' : 'rejected',
+        formFeeVerifiedBy: adminUser.id || adminUser.email,
+        formFeeVerifiedAt: Timestamp.now(),
+      };
+
+      if (approve) {
+        updateData.status = 'processing_fee_pending';
+      } else {
+        updateData.status = 'rejected';
+        updateData.formFeeRejectionReason = reason;
+      }
+
+      await updateDoc(doc(db, 'loans', loanId), updateData);
+      
+      alert(approve ? 'Form fee verified! Member can now pay processing fee.' : 'Form fee rejected');
+      fetchLoans();
+    } catch (error) {
+      console.error('Error verifying form fee:', error);
+      alert('Failed to verify form fee');
+    }
+  };
+
+  const handleVerifyProcessingFee = async (loanId: string, approve: boolean) => {
+    const reason = approve ? null : prompt('Please provide a reason for rejection:');
+    if (!approve && !reason) return;
+
+    try {
+      const adminUser = JSON.parse(localStorage.getItem('adminUser') || '{}');
+      const updateData: any = {
+        processingFeeStatus: approve ? 'verified' : 'rejected',
+        processingFeeVerifiedBy: adminUser.id || adminUser.email,
+        processingFeeVerifiedAt: Timestamp.now(),
+      };
+
+      if (approve) {
+        updateData.status = 'pending';
+      } else {
+        updateData.processingFeeRejectionReason = reason;
+      }
+
+      await updateDoc(doc(db, 'loans', loanId), updateData);
+      
+      alert(approve ? 'Processing fee verified! Loan is now ready for approval.' : 'Processing fee rejected');
+      fetchLoans();
+    } catch (error) {
+      console.error('Error verifying processing fee:', error);
+      alert('Failed to verify processing fee');
     }
   };
 
@@ -216,13 +303,28 @@ function LoansContent() {
 
   const getStatusBadge = (status: string) => {
     const styles = {
-      pending: 'bg-yellow-100 text-yellow-800',
-      approved: 'bg-blue-100 text-blue-800',
-      collected: 'bg-green-100 text-green-800',
-      completed: 'bg-purple-100 text-purple-800',
+      form_fee_pending: 'bg-yellow-100 text-yellow-800',
+      processing_fee_pending: 'bg-blue-100 text-blue-800',
+      pending: 'bg-purple-100 text-purple-800',
+      approved: 'bg-green-100 text-green-800',
+      collected: 'bg-teal-100 text-teal-800',
+      completed: 'bg-gray-100 text-gray-800',
       rejected: 'bg-red-100 text-red-800',
     };
     return styles[status as keyof typeof styles] || 'bg-gray-100 text-gray-800';
+  };
+
+  const getStatusLabel = (status: string) => {
+    const labels = {
+      form_fee_pending: 'Form Fee Review',
+      processing_fee_pending: 'Processing Fee Review',
+      pending: 'Loan Review',
+      approved: 'Approved',
+      collected: 'Collected',
+      completed: 'Completed',
+      rejected: 'Rejected',
+    };
+    return labels[status as keyof typeof labels] || status;
   };
 
   const defaultLoans = loans.filter(l => l.consecutiveDefaults >= 3 && l.status === 'collected');
@@ -263,7 +365,7 @@ function LoansContent() {
 
       {/* Filter Tabs */}
       <div className="mb-6 flex gap-2 flex-wrap">
-        {(['all', 'pending', 'approved', 'collected', 'completed', 'defaults'] as const).map((tab) => (
+        {(['all', 'form_fee_pending', 'processing_fee_pending', 'pending', 'approved', 'collected', 'completed', 'defaults'] as const).map((tab) => (
           <button
             key={tab}
             onClick={() => setFilter(tab)}
@@ -273,7 +375,9 @@ function LoansContent() {
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
             }`}
           >
-            {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            {tab === 'form_fee_pending' ? 'Form Fee' : 
+             tab === 'processing_fee_pending' ? 'Processing Fee' :
+             tab.charAt(0).toUpperCase() + tab.slice(1).replace('_', ' ')}
             {tab === 'defaults' && defaultLoans.length > 0 && (
               <span className="ml-2 bg-red-500 text-white px-2 py-0.5 rounded-full text-xs">
                 {defaultLoans.length}
@@ -314,9 +418,106 @@ function LoansContent() {
                   )}
                 </div>
                 <span className={`px-3 py-1 rounded-full text-sm font-semibold ${getStatusBadge(loan.status)}`}>
-                  {loan.status}
+                  {getStatusLabel(loan.status)}
                 </span>
               </div>
+
+              {/* Fee Status Section */}
+              {(loan.status === 'form_fee_pending' || loan.status === 'processing_fee_pending') && (
+                <div className="mb-4 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                  <h4 className="font-semibold text-gray-800 mb-3">Fee Payment Status</h4>
+                  
+                  {/* Form Fee */}
+                  <div className="mb-3 pb-3 border-b border-blue-200">
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm font-medium">Form Fee</span>
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                        loan.formFeeStatus === 'verified' ? 'bg-green-100 text-green-800' :
+                        loan.formFeeStatus === 'rejected' ? 'bg-red-100 text-red-800' :
+                        'bg-yellow-100 text-yellow-800'
+                      }`}>
+                        {loan.formFeeStatus === 'verified' ? '✓ Verified' :
+                         loan.formFeeStatus === 'rejected' ? '✗ Rejected' :
+                         '⏳ Pending'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600">Amount: ₦{loan.formFeeAmount.toLocaleString()}</p>
+                    {loan.formFeeReceiptUrl && (
+                      <button
+                        onClick={() => {
+                          setReceiptUrl(loan.formFeeReceiptUrl);
+                          setShowReceiptModal(true);
+                        }}
+                        className="mt-2 text-xs text-blue-600 hover:text-blue-800 underline"
+                      >
+                        View Receipt
+                      </button>
+                    )}
+                    {loan.status === 'form_fee_pending' && loan.formFeeStatus === 'pending' && (
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          onClick={() => handleVerifyFormFee(loan.id, true)}
+                          className="px-3 py-1 bg-green-600 text-white rounded text-xs hover:bg-green-700"
+                        >
+                          Verify
+                        </button>
+                        <button
+                          onClick={() => handleVerifyFormFee(loan.id, false)}
+                          className="px-3 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Processing Fee */}
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-sm font-medium">Processing Fee</span>
+                      <span className={`px-2 py-1 rounded text-xs font-semibold ${
+                        loan.processingFeeStatus === 'verified' ? 'bg-green-100 text-green-800' :
+                        loan.processingFeeStatus === 'rejected' ? 'bg-red-100 text-red-800' :
+                        loan.processingFeeStatus === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-gray-100 text-gray-600'
+                      }`}>
+                        {loan.processingFeeStatus === 'verified' ? '✓ Verified' :
+                         loan.processingFeeStatus === 'rejected' ? '✗ Rejected' :
+                         loan.processingFeeStatus === 'pending' ? '⏳ Pending' :
+                         '⊘ Not Paid'}
+                      </span>
+                    </div>
+                    <p className="text-xs text-gray-600">Amount: ₦{loan.processingFeeAmount.toLocaleString()}</p>
+                    {loan.processingFeeReceiptUrl && (
+                      <button
+                        onClick={() => {
+                          setReceiptUrl(loan.processingFeeReceiptUrl!);
+                          setShowReceiptModal(true);
+                        }}
+                        className="mt-2 text-xs text-blue-600 hover:text-blue-800 underline"
+                      >
+                        View Receipt
+                      </button>
+                    )}
+                    {loan.status === 'processing_fee_pending' && loan.processingFeeStatus === 'pending' && (
+                      <div className="mt-2 flex gap-2">
+                        <button
+                          onClick={() => handleVerifyProcessingFee(loan.id, true)}
+                          className="px-3 py-1 bg-green-600 text-white rounded text-xs hover:bg-green-700"
+                        >
+                          Verify
+                        </button>
+                        <button
+                          onClick={() => handleVerifyProcessingFee(loan.id, false)}
+                          className="px-3 py-1 bg-red-600 text-white rounded text-xs hover:bg-red-700"
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
                 <div>
@@ -384,19 +585,19 @@ function LoansContent() {
               )}
 
               <div className="flex gap-2 flex-wrap">
-                {loan.status === 'pending' && (
+                {loan.status === 'pending' && loan.formFeeStatus === 'verified' && loan.processingFeeStatus === 'verified' && (
                   <>
                     <button
                       onClick={() => handleApprove(loan.id)}
                       className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700"
                     >
-                      Approve
+                      Approve Loan
                     </button>
                     <button
                       onClick={() => handleReject(loan.id)}
                       className="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700"
                     >
-                      Reject
+                      Reject Loan
                     </button>
                   </>
                 )}
@@ -477,6 +678,42 @@ function LoansContent() {
                 disabled={sending || !warningMessage.trim()}
               >
                 {sending ? 'Sending...' : 'Send Warning'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Receipt Modal */}
+      {showReceiptModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-auto">
+            <div className="p-6 border-b flex justify-between items-center">
+              <h2 className="text-xl font-bold">Payment Receipt</h2>
+              <button
+                onClick={() => {
+                  setShowReceiptModal(false);
+                  setReceiptUrl('');
+                }}
+                className="text-gray-500 hover:text-gray-700"
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <div className="p-6">
+              <img src={receiptUrl} alt="Payment Receipt" className="w-full h-auto rounded-lg" />
+            </div>
+            <div className="p-6 border-t flex justify-end">
+              <button
+                onClick={() => {
+                  setShowReceiptModal(false);
+                  setReceiptUrl('');
+                }}
+                className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700"
+              >
+                Close
               </button>
             </div>
           </div>

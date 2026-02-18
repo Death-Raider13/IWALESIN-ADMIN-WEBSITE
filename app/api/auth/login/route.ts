@@ -3,6 +3,10 @@ import { auth } from '@/lib/firebase-client';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { getUserByCardNumber } from '@/lib/firestore';
 
+function normalizeCardNumber(input: string) {
+  return input.trim().replace(/\s+/g, '').toUpperCase();
+}
+
 export async function POST(request: NextRequest) {
   try {
     const { identifier, password } = await request.json();
@@ -18,16 +22,18 @@ export async function POST(request: NextRequest) {
 
     // If identifier is not an email, try to find user by card number
     if (!identifier.includes('@')) {
+      const normalizedIdentifier = normalizeCardNumber(identifier);
+
       // Validate card number format (YYYY-IWALESIN-XXX)
       const cardPattern = /^\d{4}-IWALESIN-\d{3}$/;
-      if (!cardPattern.test(identifier)) {
+      if (!cardPattern.test(normalizedIdentifier)) {
         return NextResponse.json(
           { error: 'Invalid card number format. Use: YYYY-IWALESIN-XXX (e.g., 2026-IWALESIN-001)' },
           { status: 400 }
         );
       }
 
-      const user = await getUserByCardNumber(identifier);
+      const user = await getUserByCardNumber(normalizedIdentifier);
       if (!user) {
         return NextResponse.json(
           { error: 'Card number not found' },

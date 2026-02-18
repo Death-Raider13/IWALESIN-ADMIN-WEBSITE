@@ -16,6 +16,10 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase-client';
 
+function normalizeCardNumber(input: string) {
+  return input.trim().replace(/\s+/g, '').toUpperCase();
+}
+
 // ==================== USERS ====================
 
 export async function getAllUsers() {
@@ -30,9 +34,10 @@ export async function getUserById(userId: string) {
 }
 
 export async function getUserByCardNumber(cardNumber: string): Promise<{ id: string; email: string; [key: string]: any } | null> {
+  const normalizedCardNumber = normalizeCardNumber(cardNumber);
   const snapshot = await adminDb
     .collection('users')
-    .where('cardNumber', '==', cardNumber)
+    .where('cardNumber', '==', normalizedCardNumber)
     .limit(1)
     .get();
   

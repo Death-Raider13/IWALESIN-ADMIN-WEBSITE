@@ -17,6 +17,10 @@ export default function LoginPage() {
   });
   const [loading, setLoading] = useState(false);
 
+  const normalizeCardNumber = (input: string) => {
+    return input.trim().replace(/\s+/g, "").toUpperCase();
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -27,6 +31,8 @@ export default function LoginPage() {
 
       // If identifier is not an email, find user by card number
       if (!email.includes('@')) {
+        email = normalizeCardNumber(email);
+
         // Validate card number format
         const cardPattern = /^\d{4}-IWALESIN-\d{3}$/;
         if (!cardPattern.test(email)) {
